@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laborator 3 - Acasă</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Laborator 3 - HTTP, Cookies și Sesiuni</h1>
+            <p id="welcomeMessage"></p>
+            <div class="stats">
+                <div class="stat-box"><strong>Vizite</strong><br><span id="visitCount">0</span></div>
+                <div class="stat-box"><strong>Tema</strong><br><span id="themeValue">light</span></div>
+                <div class="stat-box"><strong>Utilizator memorat</strong><br><span id="rememberedUser">-</span></div>
+            </div>
+        </div>
+
+        <nav>
+            <a href="index.html">Acasă</a>
+            <a href="preferences.html">Setări Preferințe</a>
+            <a href="cookies-info.html">Vizualizare Cookies</a>
+            <a href="login.html">Autentificare</a>
+            <a href="register.html">Înregistrare</a>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="cart.html">Coș</a>
+        </nav>
+
+        <div id="messageBox"></div>
+
+        <div class="card">
+            <div class="inline-actions">
+                <button id="clearAllBtn" class="btn-danger">Șterge Tot</button>
+            </div>
+            <p class="small">Acest buton șterge toate cookie-urile, localStorage și sessionStorage.</p>
+        </div>
+
+        <div class="card">
+            <h2>Cookie-uri active</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nume</th>
+                            <th>Valoare</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cookiesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Date din localStorage</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cheie</th>
+                            <th>Valoare</th>
+                        </tr>
+                    </thead>
+                    <tbody id="localTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Date din sessionStorage</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cheie</th>
+                            <th>Valoare</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/cookies.js"></script>
+    <script src="js/storage.js"></script>
+    <script>
+        function applyTheme() {
+            const theme = CookieManager.get('theme') || 'light';
+            document.body.classList.remove('light', 'dark');
+            document.body.classList.add(theme);
+            document.getElementById('themeValue').textContent = theme;
+        }
+
+        function incrementVisits() {
+            let visits = parseInt(CookieManager.get('visits') || '0', 10);
+            visits += 1;
+            CookieManager.set('visits', visits, 365);
+            document.getElementById('visitCount').textContent = visits;
+        }
+
+        function renderTableRows(targetId, data) {
+            const tbody = document.getElementById(targetId);
+            tbody.innerHTML = '';
+            const entries = Object.entries(data);
+
+            if (!entries.length) {
+                tbody.innerHTML = '<tr><td colspan="2">Nu există date.</td></tr>';
+                return;
+            }
+
+            entries.forEach(([key, value]) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${key}</td>
+                    <td><pre>${typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</pre></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderAll() {
+            const username = CookieManager.get('username') || 'Vizitator';
+            document.getElementById('welcomeMessage').textContent = `Bine ai venit, ${username}!`;
+            document.getElementById('rememberedUser').textContent = StorageManager.getLocal('rememberedUsername') || '-';
+
+            renderTableRows('cookiesTableBody', CookieManager.getAll());
+            renderTableRows('localTableBody', StorageManager.getAllLocal());
+            renderTableRows('sessionTableBody', StorageManager.getAllSession());
+        }
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            CookieManager.deleteAll();
+            StorageManager.clearLocal();
+            StorageManager.clearSession();
+            document.getElementById('messageBox').innerHTML = '<div class="alert-success">Toate datele au fost șterse.</div>';
+            setTimeout(() => location.reload(), 700);
+        });
+
+        applyTheme();
+        incrementVisits();
+        renderAll();
+    </script>
+</body>
+</html>

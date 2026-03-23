@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Înregistrare utilizator</h1>
+            <nav>
+                <a href="index.html">Acasă</a>
+                <a href="login.html">Login</a>
+            </nav>
+
+            <div id="messageBox"></div>
+
+            <form id="registerForm">
+                <div>
+                    <label for="username">Username</label>
+                    <input type="text" id="username" minlength="3" required>
+                </div>
+                <div>
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div>
+                    <label for="password">Parolă</label>
+                    <input type="password" id="password" minlength="6" required>
+                </div>
+                <div>
+                    <label for="confirmPassword">Confirmare parolă</label>
+                    <input type="password" id="confirmPassword" minlength="6" required>
+                </div>
+                <button type="submit">Creează cont</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/cookies.js"></script>
+    <script src="js/storage.js"></script>
+    <script>
+        function applyTheme() {
+            const theme = CookieManager.get('theme') || 'light';
+            document.body.classList.remove('light', 'dark');
+            document.body.classList.add(theme);
+        }
+
+        function getUsers() {
+            return StorageManager.getLocal('users') || [];
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim().toLowerCase();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const users = getUsers();
+
+            if (username.length < 3) {
+                document.getElementById('messageBox').innerHTML = '<div class="alert-error">Username-ul trebuie să aibă minim 3 caractere.</div>';
+                return;
+            }
+
+            if (password.length < 6) {
+                document.getElementById('messageBox').innerHTML = '<div class="alert-error">Parola trebuie să aibă minim 6 caractere.</div>';
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                document.getElementById('messageBox').innerHTML = '<div class="alert-error">Parolele nu coincid.</div>';
+                return;
+            }
+
+            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                document.getElementById('messageBox').innerHTML = '<div class="alert-error">Username-ul există deja.</div>';
+                return;
+            }
+
+            if (users.some(u => u.email.toLowerCase() === email)) {
+                document.getElementById('messageBox').innerHTML = '<div class="alert-error">Email-ul există deja.</div>';
+                return;
+            }
+
+            const newUser = {
+                id: users.length ? Math.max(...users.map(u => u.id)) + 1 : 1,
+                username,
+                email,
+                password
+            };
+
+            users.push(newUser);
+            StorageManager.setLocal('users', users);
+            document.getElementById('messageBox').innerHTML = '<div class="alert-success">Cont creat cu succes. Redirecționare către login...</div>';
+            setTimeout(() => window.location.href = 'login.html', 1200);
+        });
+
+        applyTheme();
+    </script>
+</body>
+</html>

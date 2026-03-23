@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Autentificare</h1>
+            <nav>
+                <a href="index.html">Acasă</a>
+                <a href="register.html">Înregistrare</a>
+                <a href="dashboard.html">Dashboard</a>
+            </nav>
+
+            <div id="messageBox"></div>
+
+            <form id="loginForm">
+                <div>
+                    <label for="username">Username</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div>
+                    <label for="password">Parolă</label>
+                    <input type="password" id="password" required>
+                </div>
+                <div>
+                    <label><input type="checkbox" id="rememberMe"> Ține-mă minte</label>
+                </div>
+                <button type="submit">Autentificare</button>
+            </form>
+
+            <p class="small">Utilizatori de test: admin / password și student / student123</p>
+        </div>
+    </div>
+
+    <script src="js/cookies.js"></script>
+    <script src="js/storage.js"></script>
+    <script>
+        const defaultUsers = [
+            { id: 1, username: 'admin', password: 'password', email: 'admin@example.com' },
+            { id: 2, username: 'student', password: 'student123', email: 'student@example.com' }
+        ];
+
+        function applyTheme() {
+            const theme = CookieManager.get('theme') || 'light';
+            document.body.classList.remove('light', 'dark');
+            document.body.classList.add(theme);
+        }
+
+        function ensureUsers() {
+            const users = StorageManager.getLocal('users');
+            if (!users || !Array.isArray(users) || users.length === 0) {
+                StorageManager.setLocal('users', defaultUsers);
+            }
+        }
+
+        function generateSessionId() {
+            return 'sess-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        }
+
+        function prefillRememberedUser() {
+            const remembered = StorageManager.getLocal('rememberedUsername');
+            if (remembered) {
+                document.getElementById('username').value = remembered;
+                document.getElementById('rememberMe').checked = true;
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const rememberMe = document.getElementById('rememberMe').checked;
+            const users = StorageManager.getLocal('users') || [];
+            const user = users.find(u => u.username === username && u.password === password);
+
+            if (!user) {
+                document.getElementById('messageBox').innerHTML = '<div class="alert-error">Username sau parolă incorectă.</div>';
+                return;
+            }
+
+            if (rememberMe) {
+                StorageManager.setLocal('rememberedUsername', user.username);
+            } else {
+                StorageManager.removeLocal('rememberedUsername');
+            }
+
+            const session = {
+                userId: user.id,
+                username: user.username,
+                email: user.email,
+                loginTime: new Date().toISOString(),
+                sessionId: generateSessionId()
+            };
+
+            StorageManager.setSession('session', session);
+            document.getElementById('messageBox').innerHTML = '<div class="alert-success">Autentificare reușită. Redirecționare...</div>';
+            setTimeout(() => window.location.href = 'dashboard.html', 1000);
+        });
+
+        applyTheme();
+        ensureUsers();
+        prefillRememberedUser();
+    </script>
+</body>
+</html>
